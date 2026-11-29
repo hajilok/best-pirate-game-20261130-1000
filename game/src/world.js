@@ -1,5 +1,5 @@
 // The charted sea. One job: islands, trade ports, and the chart furniture.
-import { mulberry32 } from './config.js';
+import { mulberry32 } from './random.js';
 
 export const PORTS = [
   { name: 'Port Rum', x: 640, y: 560, good: 'Rum', buy: 6, sell: 14 },
@@ -36,10 +36,20 @@ export function createWorld() {
       });
     }
   }
+  // Floating treasure barrels: sail over one to fish up its gold.
+  const treasures = [
+    { x: 1080, y: 720, gold: 25, taken: false },
+    { x: 900, y: 900, gold: 30, taken: false },
+    { x: 2400, y: 1200, gold: 40, taken: false },
+    { x: 1800, y: 2200, gold: 35, taken: false },
+    { x: 3000, y: 1800, gold: 45, taken: false },
+    { x: 1200, y: 2600, gold: 30, taken: false },
+  ];
   // Chart decorations: compass rose and dotted rhumb lines.
   const world = {
     islands,
     ports: PORTS,
+    treasures,
     width: 4200,
     height: 3000,
     nearestPort(x, y) {

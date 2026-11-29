@@ -13,7 +13,8 @@ A complete 2D pirate game in plain JavaScript, no libraries, no network. Steer t
 - **SPACE** — fire a broadside (5 balls fanning across the arc)
 - **E** — trade at a port: sell your manifest, or buy the local good cheap and sell it dear two ports over
 - **H** — hire crew at a port (faster reloads, more mouths to feed)
-- **R** — refloat after your hull hits zero
+- **P** — pause (becalmed); **R** — refloat after your hull hits zero
+- **Treasure barrels** — sail over a floating barrel to fish up its gold
 
 Enemy sails patrol the horizon and engage when you come close — sink one and take her prize gold. Run aground on an island and your hull pays for it. Deliver cargo, grow rich, stay afloat.
 
@@ -38,6 +39,7 @@ Scripted demo states for screenshots live in `game/src/shots.js` (`?shot=cover`,
 
 - `game/index.html` — page shell, canvas only
 - `game/src/config.js` — tuning numbers and palette
+- `game/src/random.js` — deterministic seeded random (mulberry32)
 - `game/src/input.js` — keyboard and mouse
 - `game/src/wind.js` — wind model and point-of-sail speed
 - `game/src/world.js` — islands, ports, chart furniture
@@ -46,7 +48,7 @@ Scripted demo states for screenshots live in `game/src/shots.js` (`?shot=cover`,
 - `game/src/cannons.js` — broadsides, firing arc, cannonballs
 - `game/src/cargo.js` — crew, hold, and the port market
 - `game/src/render.js` — sea, ships, HUD (crew & cargo panel, wind compass)
-- `game/src/main.js` — game loop
+- `game/src/main.js` — game loop (fixed 1/60s steps) and title / pause / game-over screens
 - `game/src/shots.js` — deterministic demo states for screenshots
 - `main.ts` — hand-in program (copies `game/` + `screenshots/`, writes `dossier.json`)
 - `vendor/makefun-game.ts` — the kit's dossier library, unchanged

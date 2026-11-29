@@ -1,10 +1,14 @@
 // Enemy sails on the horizon. One job: patrol, chase, and engage.
-import { CONFIG, clamp, angleDiff, mulberry32 } from './config.js';
+import { CONFIG, clamp, angleDiff } from './config.js';
+import { mulberry32 } from './random.js';
 
 const ENEMY_NAMES = [
   'HMS Ironclad Gull', 'The Widow\'s Revenge', 'Blacktide Raider',
   'The Crown\'s Mercy', 'Grinning Shark',
 ];
+
+// Seeded patrol retargeting, so enemy movement is deterministic run to run.
+const patrolRand = mulberry32(77077);
 
 export function createEnemies() {
   const rand = mulberry32(77);
@@ -45,8 +49,8 @@ export function updateEnemy(e, dt, player, wind, fireAt) {
     const px = e.patrolX - e.x;
     const py = e.patrolY - e.y;
     if (Math.hypot(px, py) < 60) {
-      e.patrolX = e.x + (Math.random() - 0.5) * 900;
-      e.patrolY = e.y + (Math.random() - 0.5) * 900;
+      e.patrolX = e.x + (patrolRand() - 0.5) * 900;
+      e.patrolY = e.y + (patrolRand() - 0.5) * 900;
     }
     targetHeading = Math.atan2(py, px);
   }

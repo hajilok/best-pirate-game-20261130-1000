@@ -77,7 +77,7 @@ function drawIsland(ctx, isle, time) {
   ctx.restore();
 }
 
-function drawPort(ctx, port, time) {
+function drawPort(ctx, port, time, labelAbove, labelVisible) {
   ctx.save();
   ctx.translate(port.x, port.y);
   ctx.fillStyle = 'rgba(255, 215, 106, 0.18)';
@@ -105,9 +105,45 @@ function drawPort(ctx, port, time) {
   ctx.fillStyle = '#2c2118';
   ctx.font = 'bold 15px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText(port.name, 0, 92);
-  ctx.font = '13px Georgia, serif';
-  ctx.fillText(`${port.good} ${port.buy}g / ${port.sell}g`, 0, 110);
+  // Labels flip above the harbour when the port sits low on the screen,
+  // so the controls strip never covers the port's name or prices. They are
+  // skipped entirely when the port centre itself is off screen, so no stray
+  // label peeks out from behind a HUD panel.
+  if (labelVisible) {
+    const nameY = labelAbove ? -88 : 92;
+    const priceY = labelAbove ? -70 : 110;
+    ctx.fillText(port.name, 0, nameY);
+    ctx.font = '13px Georgia, serif';
+    ctx.fillText(`${port.good} ${port.buy}g / ${port.sell}g`, 0, priceY);
+  }
+  ctx.restore();
+}
+
+// A floating treasure barrel, bobbing on the swell with gold showing.
+function drawTreasure(ctx, t, time) {
+  const bob = Math.sin(time * 1.6 + t.x * 0.01) * 3;
+  ctx.save();
+  ctx.translate(t.x, t.y + bob);
+  ctx.fillStyle = 'rgba(255, 215, 106, 0.25)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6b4423';
+  ctx.beginPath();
+  ctx.arc(0, 0, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#3a2417';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-11, -4); ctx.lineTo(11, -4);
+  ctx.moveTo(-11, 4); ctx.lineTo(11, 4);
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.gold;
+  ctx.beginPath();
+  ctx.arc(-3, -3, 3, 0, Math.PI * 2);
+  ctx.arc(4, 1, 3, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -184,11 +220,29 @@ export function render(ctx, s) {
     ctx.stroke();
   }
 
-  // Compass rose pinned to the chart, top-left of the world.
-  drawCompassRose(ctx, toScreenX(240), toScreenY(240), 52, wind);
+  // Compass rose pinned to the chart, top-left of the world — only when the
+  // whole rose fits on screen, so no stray arrow pokes in from an edge.
+  const roseX = toScreenX(240);
+  const roseY = toScreenY(240);
+  if (roseX - 80 > 0 && roseX + 80 < W && roseY - 80 > 46 && roseY + 80 < H) {
+    drawCompassRose(ctx, roseX, roseY, 52, wind);
+  }
 
+  // Islands, ports, and treasure live in world coordinates: translate by the
+  // camera so they scroll with the chart instead of staying pinned to the screen.
+  ctx.save();
+  ctx.translate(-camX, -camY);
   for (const isle of world.islands) drawIsland(ctx, isle, time);
-  for (const port of world.ports) drawPort(ctx, port, time);
+  for (const port of world.ports) {
+    // Port labels flip above the harbour when the port sits low on screen,
+    // and hide when the port centre is off screen.
+    const psx = toScreenX(port.x);
+    const psy = toScreenY(port.y);
+    drawPort(ctx, port, time, psy + 112 > H - 48,
+      psx >= 0 && psx <= W && psy >= 46 && psy <= H);
+  }
+  for (const t of world.treasures) if (!t.taken) drawTreasure(ctx, t, time);
+  ctx.restore();
 
   // Cannon arc drawn on the water, from the player's bow toward the mouse aim.
   const aim = s.aimAngle;
@@ -330,11 +384,11 @@ function drawHud(ctx, s) {
   ctx.fillText('Wind fills the sails', W - 150, 154);
 
   // Controls strip, bottom.
-  panel(ctx, 14, H - 44, 640, 30);
+  panel(ctx, 14, H - 44, 700, 30);
   ctx.fillStyle = PALETTE.chartInk;
   ctx.font = '14px Georgia, serif';
   ctx.textAlign = 'left';
-  ctx.fillText('WASD steer & trim sail · Mouse aims cannons · SPACE fires · E trade at port', 26, H - 24);
+  ctx.fillText('WASD steer & trim sail · Mouse aims cannons · SPACE fires · E trade at port · P pause', 26, H - 24);
 
   // Nearest port hint.
   const near = s.world.nearestPort(ship.x, ship.y);
@@ -354,7 +408,7 @@ function drawHud(ctx, s) {
   });
   ctx.textAlign = 'left';
 
-  if (ship.hull <= 0) {
+  if (s.screen === 'over') {
     ctx.fillStyle = 'rgba(10, 10, 20, 0.72)';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ff6b5e';
@@ -364,6 +418,38 @@ function drawHud(ctx, s) {
     ctx.fillStyle = PALETTE.chartInk;
     ctx.font = '20px Georgia, serif';
     ctx.fillText('Press R to set sail again', W / 2, H / 2 + 30);
+    ctx.textAlign = 'left';
+  }
+
+  if (s.screen === 'title') {
+    // Title chart: the scene stays visible around the edges.
+    panel(ctx, W / 2 - 320, H / 2 - 150, 640, 300);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.font = 'bold 40px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SALTWIND CORSAIRS', W / 2, H / 2 - 96);
+    ctx.fillStyle = PALETTE.chartInk;
+    ctx.font = '18px Georgia, serif';
+    ctx.fillText('Trade rum for spice across a charted sea —', W / 2, H / 2 - 56);
+    ctx.fillText('and answer every enemy sail with a broadside.', W / 2, H / 2 - 30);
+    ctx.font = '16px Georgia, serif';
+    ctx.fillText('WASD steer & trim sail · Mouse aims cannons · SPACE fires', W / 2, H / 2 + 12);
+    ctx.fillText('E trades at a port · H hires crew · P pauses · sail over barrels for gold', W / 2, H / 2 + 38);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('Press ENTER or click to set sail', W / 2, H / 2 + 88);
+    ctx.textAlign = 'left';
+  }
+
+  if (s.screen === 'paused') {
+    panel(ctx, W / 2 - 220, H / 2 - 70, 440, 140);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('BECALMED — PAUSED', W / 2, H / 2 - 12);
+    ctx.fillStyle = PALETTE.chartInk;
+    ctx.font = '18px Georgia, serif';
+    ctx.fillText('Press P to catch the wind again', W / 2, H / 2 + 28);
     ctx.textAlign = 'left';
   }
 }
