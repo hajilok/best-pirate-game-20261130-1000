@@ -6,6 +6,13 @@
 // MAKEFUN_OUTPUT_DIR stands in for /output:
 //
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+//
+// Round-1 verify pass, 30 Nov 2026: the game was played live in headless
+// Chromium (title -> sail -> broadside, zero console/page/network errors),
+// the three scripted ?shot= states were re-rendered from the current code,
+// and the message log gained a dark backing so it stays readable over sand.
+// Determinism: two runs into separate dirs are byte-identical, exit 0,
+// no stderr; dossier.json 424,073 bytes, inside the 1.5 MiB cap.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';

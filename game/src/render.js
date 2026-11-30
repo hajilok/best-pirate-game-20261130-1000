@@ -399,12 +399,17 @@ function drawHud(ctx, s) {
     ctx.fillText(`Near ${near.port.name} — press E to trade ${near.port.good}`, W - 316, H - 58);
   }
 
-  // Message log, bottom right above the hint.
-  ctx.textAlign = 'right';
+  // Message log, bottom right above the hint: a dark backing keeps the cream
+  // text readable wherever it lands — over open sea, sail or sand alike.
+  const shown = s.messages.slice(-3);
   ctx.font = '15px Georgia, serif';
-  s.messages.slice(-3).forEach((m, i) => {
+  const logW = Math.max(0, ...shown.map((m) => ctx.measureText(m).width)) + 24;
+  ctx.fillStyle = 'rgba(6, 26, 40, 0.72)';
+  ctx.fillRect(W - 16 - logW, H - 96 - (shown.length - 1) * 22 - 20, logW, shown.length * 22 + 12);
+  ctx.textAlign = 'right';
+  shown.forEach((m, i) => {
     ctx.fillStyle = 'rgba(232, 220, 192, 0.95)';
-    ctx.fillText(m, W - 16, H - 96 - (2 - i) * 22);
+    ctx.fillText(m, W - 16, H - 96 - (shown.length - 1 - i) * 22);
   });
   ctx.textAlign = 'left';
 
